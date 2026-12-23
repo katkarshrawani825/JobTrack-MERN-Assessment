@@ -127,6 +127,17 @@ The frontend production build was also verified successfully using:
 
 ```bash
 npm run build
+
+## Project Screenshots
+
+### Dashboard
+![Dashboard](screenshots/dashboard.png)
+
+### Add Application
+![Add Application](screenshots/add-application.png)
+
+### Error Handling
+![Error Handling](screenshots/error-handling.png)
 ```
 
 ## AI-Assisted Development Using CodeZero
