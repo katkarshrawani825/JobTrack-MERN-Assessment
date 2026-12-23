@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { getApplications } from "./api";
 import ApplicationForm from "./components/ApplicationForm";
 import ApplicationList from "./components/ApplicationList";
@@ -7,16 +7,38 @@ import Dashboard from "./components/Dashboard";
 function App() {
   const [applications, setApplications] = useState([]);
   const [activeFilter, setActiveFilter] = useState("all");
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   const filteredApplications =
     activeFilter === "all"
       ? applications
       : applications.filter((app) => app.status === activeFilter);
 
+  const loadApplications = () => {
+    setLoading(true);
+    setLoadError("");
+    getApplications()
+      .then((res) => setApplications(res.data))
+      .catch((err) => {
+        setLoadError(
+          err.response?.data?.error ||
+          "Unable to load applications. Please try again."
+        );
+      })
+      .finally(() => setLoading(false));
+  };
+
   useEffect(() => {
     getApplications()
       .then((res) => setApplications(res.data))
-      .catch((err) => console.error(err));
+      .catch((err) => {
+        setLoadError(
+          err.response?.data?.error ||
+          "Unable to load applications. Please try again."
+        );
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   const handleAdd = (newApp) => {
@@ -43,6 +65,23 @@ function App() {
       activeFilter={activeFilter}
       onFilterChange={setActiveFilter}
     />
+    {loading && (
+      <p className="text-sm text-gray-500 mb-4" role="status">
+        Loading applications...
+      </p>
+    )}
+    {loadError && (
+      <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 mb-4" role="alert">
+        <p>{loadError}</p>
+        <button
+          type="button"
+          onClick={loadApplications}
+          className="mt-2 text-sm font-medium underline"
+        >
+          Try again
+        </button>
+      </div>
+    )}
     <ApplicationForm onAdd={handleAdd} />
     <ApplicationList
       applications={filteredApplications}

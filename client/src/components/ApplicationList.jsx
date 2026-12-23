@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { deleteApplication, updateApplication } from "../api";
 
 const statusColors = {
@@ -8,27 +9,51 @@ const statusColors = {
 };
 
 function ApplicationList({ applications, onDelete, onUpdate }) {
-  const handleDelete = async (id) => {
+  const [busyId, setBusyId] = useState(null);
+  const [actionError, setActionError] = useState("");
+
+  const handleDelete = async (id, company) => {
+    if (!window.confirm(`Delete the application for ${company}?`)) {
+      return;
+    }
+
+    setBusyId(id);
+    setActionError("");
     try {
       await deleteApplication(id);
       onDelete(id);
     } catch (err) {
-      console.error(err);
+      setActionError(
+        err.response?.data?.error ||
+        "Unable to delete the application. Please try again."
+      );
+    } finally {
+      setBusyId(null);
     }
   };
 
   const handleStatusChange = async (id, newStatus) => {
+    setBusyId(id);
+    setActionError("");
     try {
       const res = await updateApplication(id, { status: newStatus });
       onUpdate(res.data);
     } catch (err) {
-      console.error(err);
+      setActionError(
+        err.response?.data?.error ||
+        "Unable to update the application. Please try again."
+      );
+    } finally {
+      setBusyId(null);
     }
   };
 
   return (
     <div>
       <h2 className="text-xl font-semibold text-gray-700 mb-4">Applications</h2>
+      {actionError && (
+        <p className="text-sm text-red-600 mb-3" role="alert">{actionError}</p>
+      )}
       {applications.length === 0 && (
         <p className="text-gray-400 text-sm">No applications found.</p>
       )}
@@ -65,6 +90,7 @@ function ApplicationList({ applications, onDelete, onUpdate }) {
               <select
                 value={app.status}
                 onChange={(e) => handleStatusChange(app._id, e.target.value)}
+                disabled={busyId === app._id}
                 className="border border-gray-300 rounded-lg px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
                 <option value="applied">Applied</option>
                 <option value="interview">Interview</option>
@@ -72,9 +98,10 @@ function ApplicationList({ applications, onDelete, onUpdate }) {
                 <option value="offer">Offer</option>
               </select>
               <button
-                onClick={() => handleDelete(app._id)}
+                onClick={() => handleDelete(app._id, app.company)}
+                disabled={busyId === app._id}
                 className="text-red-500 text-sm hover:text-red-700 font-medium">
-                Delete
+                {busyId === app._id ? 'Working...' : 'Delete'}
               </button>
             </div>
           </div>
